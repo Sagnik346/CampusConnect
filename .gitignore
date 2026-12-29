@@ -1,0 +1,6 @@
+﻿backend/.env
+backend/venv/
+backend/.agents/
+backend/.claude/
+__pycache__/
+*.py[cod]
