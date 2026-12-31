@@ -4,7 +4,12 @@ import { Activity, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Compass
 import './style.css';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
-const API = (configuredApiUrl || (import.meta.env.DEV ? 'http://127.0.0.1:5000' : '')).replace(/\/+$/, '');
+const localApiUrl = import.meta.env.DEV ? 'http://127.0.0.1:5000' : '';
+const apiUrl = configuredApiUrl || localApiUrl;
+const secureRenderApiUrl = import.meta.env.PROD && /^http:\/\/.+\.onrender\.com(?::\d+)?(?:\/|$)/i.test(apiUrl)
+  ? apiUrl.replace(/^http:\/\//i, 'https://')
+  : apiUrl;
+const API = secureRenderApiUrl.replace(/\/+$/, '');
 const CATEGORIES = ['All', 'Technical', 'Cultural', 'Sports', 'Workshop', 'Summit'];
 const blank = { name: '', category: 'Technical', date: '', time: '', venue: '', capacity: 100, description: '', organizer: '', image: '' };
 const call = async (path, options = {}) => {

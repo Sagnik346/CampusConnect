@@ -23,7 +23,7 @@ Add this environment variable in Vercel under **Settings → Environment Variabl
 | --- | --- |
 | `VITE_API_URL` | `https://campusconnect-api.onrender.com` |
 
-The Render URL above follows the `campusconnect-api` service name in `render.yaml`. If Render shows a different generated domain or a custom domain in the service settings, use that exact HTTPS origin instead. Redeploy after changing Vercel environment variables because Vite embeds them at build time. Do not add a trailing path such as `/api`; the frontend appends its API routes.
+The Render URL above follows the `campusconnect-api` service name in `render.yaml`. If Render shows a different generated domain or a custom domain in the service settings, use that exact HTTPS origin instead. Production also upgrades an `http://*.onrender.com` value to HTTPS automatically. Redeploy after changing Vercel environment variables because Vite embeds them at build time. Do not add a trailing path such as `/api`; the frontend appends its API routes.
 
 The Flask API permits cross-origin `GET`, `POST`, `PATCH`, `DELETE`, and `OPTIONS` requests with JSON and Authorization headers. The frontend sends JSON requests to the absolute API origin and requires HTTPS in production; local Vite development defaults to `http://127.0.0.1:5000` unless `VITE_API_URL` is set.
 
