@@ -1,21 +1,32 @@
-﻿# CampusConnect API
+# CampusConnect
 
-Flask API for CampusConnect events and registrations, backed by Supabase. This repository currently contains the backend service.
+CampusConnect is a React frontend and Flask API backed by Supabase. It has Student and Organizer workspaces without authentication. Since there is no login, enter an existing Supabase `users.id` UUID in the top bar to use student registrations. The Organizer workspace manages the shared event list.
 
 ## Run locally
 
-1. Create a Python virtual environment in `backend`.
-2. Install dependencies with `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from your Supabase project.
-4. Run `python app.py` from the `backend` directory.
+1. Run `backend/migrations/atomic_registrations.sql` in the Supabase SQL editor. It adds `events.is_open`, prevents duplicate user/event pairs, and creates the row-locked registration RPC used to avoid overbooking. Resolve existing duplicate user/event pairs before applying the unique index.
+2. Create a Python virtual environment in `backend`, install `requirements.txt`, and configure `backend/.env` from `.env.example` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+3. Start the API with `python app.py` from `backend` (default `http://127.0.0.1:5000`).
+4. In `frontend`, run `npm install`, copy `.env.example` to `.env` if the API is not at the default URL, then run `npm run dev`.
 
-The API root at `/` returns service information and is used as the Render health check.
+The frontend uses the existing `events`, `registrations`, and `users` tables. Event records are expected to contain `name`, `category`, `date`, `time`, `venue`, `capacity`, `description`, `organizer`, and optionally `image`; registrations use `user_id` and `event_id`; users are selected by `id`. Keep `SUPABASE_PUBLISHABLE_KEY` in the backend only.
 
-## Deploy to Render
+The API root at `/` returns service information and is used as the Render health check. The root `render.yaml` continues to deploy the backend.
 
-The root `render.yaml` defines a Python web service for the `backend` directory. In Render, create a Blueprint from this GitHub repository and deploy the `main` branch. When prompted, provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as environment variables. Keep the Supabase key in Render's environment settings; do not commit it.
+## Deploy the frontend to Vercel
 
-The Blueprint installs `requirements.txt` and starts the service with Gunicorn. The service needs the Supabase tables and access policies expected by `app.py` to be present for API requests to work.
+Create a Vercel project from this repository and set **Root Directory** to `frontend`. The included `frontend/vercel.json` uses Vite, `npm ci`, `npm run build`, and `dist`, and rewrites browser routes to the React entry page.
+
+Add this environment variable in Vercel under **Settings → Environment Variables** for Production (and Preview/Development if those deployments should use the live API):
+
+| Name | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://campusconnect-api.onrender.com` |
+
+The Render URL above follows the `campusconnect-api` service name in `render.yaml`. If Render shows a different generated domain or a custom domain in the service settings, use that exact HTTPS origin instead. Redeploy after changing Vercel environment variables because Vite embeds them at build time. Do not add a trailing path such as `/api`; the frontend appends its API routes.
+
+The Flask API permits cross-origin `GET`, `POST`, `PATCH`, `DELETE`, and `OPTIONS` requests with JSON and Authorization headers. The frontend sends JSON requests to the absolute API origin and requires HTTPS in production; local Vite development defaults to `http://127.0.0.1:5000` unless `VITE_API_URL` is set.
+
 ## Before public production use
 
-This API currently has no user authentication. Some routes accept a caller-supplied `user_id`, and the attendee route returns associated email addresses. Review the Supabase Row Level Security policies and add authorization or remove attendee email exposure before using this service with real user data on a public URL.
+This API intentionally has no user authentication or organizer authorization. The caller-supplied user ID and public attendee endpoint are suitable for local demos, not a public deployment with real user data. Configure Supabase RLS and add authorization before exposing this API publicly. CORS currently permits all origins.
